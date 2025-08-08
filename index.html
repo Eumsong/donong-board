@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>도농고 게시판</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <h1>도농고 게시판</h1>
+  </header>
+
+  <!-- 게시글 작성 영역 -->
+  <section class="write-post">
+    <h2>게시글 작성</h2>
+    <form id="postForm">
+      <select id="categorySelect" required>
+        <option value="">카테고리 선택</option>
+        <option value="자유">자유</option>
+        <option value="정보">정보</option>
+        <option value="질문">질문</option>
+      </select>
+      <input type="text" id="titleInput" placeholder="제목을 입력하세요" required />
+      <textarea id="contentInput" placeholder="내용을 입력하세요" required></textarea>
+      <button type="submit">작성하기</button>
+    </form>
+  </section>
+
+  <!-- 게시글 목록 영역 -->
+  <section class="post-list" id="postList">
+    <h2>게시글 목록</h2>
+  </section>
+
+  <!-- JavaScript 기능 -->
+  <script>
+    const postForm = document.getElementById('postForm');
+    const titleInput = document.getElementById('titleInput');
+    const contentInput = document.getElementById('contentInput');
+    const categorySelect = document.getElementById('categorySelect');
+    const postList = document.getElementById('postList');
+
+    // 게시글 데이터 저장용 배열
+    let posts = JSON.parse(localStorage.getItem('posts')) || [];
+
+    // 게시글 렌더링 함수
+    function renderPosts() {
+      postList.innerHTML = '<h2>게시글 목록</h2>';
+      posts.forEach((post, index) => {
+        const article = document.createElement('article');
+        article.className = 'post';
+        article.innerHTML = `
+          <h3>[${post.category}] ${post.title}</h3>
+          <p>${post.content}</p>
+          <div class="meta">익명 | ${post.date}</div>
+          <button class="delete-btn" data-index="${index}">삭제</button>
+
+          <!-- 댓글 입력 -->
+          <div class="comment-section">
+            <input type="text" class="comment-input" placeholder="댓글을 입력하세요" />
+            <button class="comment-submit" data-index="${index}">등록</button>
+            <div class="comment-list">
+              ${post.comments.map(comment => `<p class="comment">${comment}</p>`).join('')}
+            </div>
+          </div>
+        `;
+        postList.appendChild(article);
+      });
+    }
+
+    // 게시글 저장 함수
+    function savePosts() {
+      localStorage.setItem('posts', JSON.stringify(posts));
+    }
+
+    // 폼 제출 시 게시글 추가
+    postForm.addEventListener('submit', function(event) {
+      event.preventDefault();
+
+      const title = titleInput.value.trim();
+      const content = contentInput.value.trim();
+      const category = categorySelect.value;
+
+      if (title && content && category) {
+        const newPost = {
+          title,
+          content,
+          category,
+          date: new Date().toLocaleDateString('ko-KR'),
+          comments: []
+        };
+
+        posts.push(newPost);
+        savePosts();
+        renderPosts();
+
+        // 입력값 초기화
+        titleInput.value = '';
+        contentInput.value = '';
+        categorySelect.value = '';
+      }
+    });
+
+    // 게시글 삭제 및 댓글 등록 처리
+    postList.addEventListener('click', function(event) {
+      // 삭제 버튼
+      if (event.target.classList.contains('delete-btn')) {
+        const index = event.target.getAttribute('data-index');
+        posts.splice(index, 1);
+        savePosts();
+        renderPosts();
+      }
+
+      // 댓글 등록 버튼
+      if (event.target.classList.contains('comment-submit')) {
+        const index = event.target.getAttribute('data-index');
+        const input = event.target.previousElementSibling;
+        const commentText = input.value.trim();
+        if (commentText) {
+          posts[index].comments.push(commentText);
+          input.value = '';
+          savePosts();
+          renderPosts();
+        }
+      }
+    });
+
+    // 초기 로딩 시 게시글 렌더링
+    renderPosts();
+  </script>
+</body>
+</html>
